@@ -1,1 +1,122 @@
-<p>dashboard works!</p>
+<section class="dashboard-container">
+  <!-- Boas-vindas -->
+  <div class="welcome-header">
+    <div>
+      <span class="badge-focus">● FOCO DO DIA</span>
+      <h1>Bom dia, Daniel ✨</h1>
+      <p class="subtitle">Acompanhe sua constância e mantenha o ritmo.</p>
+    </div>
+    <div class="period-tabs">
+      <button class="tab active">Esta Semana</button>
+      <button class="tab">Este Mês</button>
+    </div>
+  </div>
+
+  <!-- 3 Cards de Métricas -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-title">HÁBITOS ATIVOS</span>
+        <span class="kpi-icon purple">✓</span>
+      </div>
+      <div class="kpi-value">
+        <strong>{{ activeCount() }}</strong> <span>em andamento</span>
+      </div>
+      <p class="kpi-sub">{{ completedTodayCount() }} de {{ activeCount() }} concluídos hoje</p>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="activeCount() ? (completedTodayCount() / activeCount()) * 100 : 0"></div>
+      </div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-title">MELHOR SEQUÊNCIA</span>
+        <span class="kpi-icon amber">🔥</span>
+      </div>
+      <div class="kpi-value">
+        <strong>28</strong> <span>dias ininterruptos</span>
+      </div>
+      <p class="kpi-sub">• Meditação Matinal</p>
+      <span class="pill-tag">Recorde pessoal do ano</span>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-title">CONSISTÊNCIA SEMANAL</span>
+        <span class="kpi-icon green">↗</span>
+      </div>
+      <div class="kpi-value">
+        <strong>{{ weeklyConsistency() }}%</strong>
+      </div>
+      <p class="kpi-sub green-text">↑ Meta estipulada: 85%</p>
+    </div>
+  </div>
+
+  <!-- Barra da Semana -->
+  <div class="week-toolbar">
+    <div class="week-nav">
+      <span>‹</span>
+      <strong>{{ weekDays[0].dayNum }} Nov - {{ weekDays[6].dayNum }} Nov 2026</strong>
+      <span>›</span>
+      <span class="current-week-badge">Semana Atual</span>
+    </div>
+    <div class="legend">
+      <span><i class="dot done"></i> Concluído</span>
+      <span><i class="dot pending"></i> Pendente</span>
+      <span><i class="dot future"></i> Futuro</span>
+    </div>
+  </div>
+
+  <!-- Lista de Hábitos -->
+  <div class="habits-list">
+    @for (habit of habits(); track habit.id) {
+      <div class="habit-row" [routerLink]="['habitos', habit.id]">
+        <!-- Info do Hábito -->
+        <div class="habit-info">
+          <div class="habit-avatar" [style.background-color]="habit.color + '22'" [style.color]="habit.color">
+            ✦
+          </div>
+          <div>
+            <div class="habit-title-line">
+              <h3>{{ habit.habitName }}</h3>
+              <span class="streak-badge">🔥 {{ habit.completedDates.length }} dias</span>
+            </div>
+            <p class="habit-desc">{{ habit.habitDescription }}</p>
+          </div>
+        </div>
+
+        <!-- 7 Dias Interativos -->
+        <div class="days-grid">
+          @for (day of weekDays; track day.isoDate) {
+            <div class="day-column">
+              <span class="day-label">{{ day.label }}</span>
+              <button
+                class="day-box"
+                [class.completed]="isCompleted(habit, day.isoDate)"
+                [class.future]="day.isFuture"
+                [style.background-color]="isCompleted(habit, day.isoDate) ? habit.color : ''"
+                (click)="toggleDay(habit.id, day.isoDate, day.isFuture)">
+                @if (isCompleted(habit, day.isoDate)) {
+                  ✓
+                } @else if (!day.isFuture) {
+                  •
+                }
+              </button>
+              <span class="day-num">{{ day.dayNum }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Ações -->
+        <div class="habit-actions">
+          <a [routerLink]="['/habitos', habit.id]" title="Estatísticas">📈</a>
+          <button (click)="deleteHabit(habit.id)" title="Excluir">🗑️</button>
+        </div>
+      </div>
+    } @empty {
+      <div class="empty-state">
+        <p>Nenhum hábito cadastrado no Momentum ainda. Clique em "+ Novo Hábito" para começar!</p>
+      </div>
+    }
+  </div>
+</section>
