@@ -1,1 +1,89 @@
-<p>habit-crud-modal works!</p>
+<div class="modal-backdrop" (click)="closeModal.emit()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ habitToEdit ? 'Editar Hábito' : 'Criar Novo Hábito' }}</h2>
+      <p>Defina uma rotina diária para construir consistência no Momentum.</p>
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label>Nome do Hábito</label>
+        <span class="hint">Obrigatório</span>
+      </div>
+      <input
+        type="text"
+        [(ngModel)]="formData.habitName"
+        placeholder="Ex: Meditação da Manhã"
+        class="input-field"
+      />
+    </div>
+
+    <div class="form-group">
+      <div class="label-row">
+        <label>Descrição ou Meta</label>
+        <span class="hint">Intencionalidade</span>
+      </div>
+      <textarea
+        rows="2"
+        [(ngModel)]="formData.habitDescription"
+        placeholder="Ex: 15 minutos de respiração consciente antes de ligar o notebook."
+        class="input-field"
+      ></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="block-label">Frequência</label>
+      <div class="freq-grid">
+        @for (freq of frequencies; track freq) {
+          <button
+            type="button"
+            class="freq-pill"
+            [class.active]="formData.frequency === freq"
+            (click)="formData.frequency = freq">
+            {{ freq }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="box-section">
+      <div class="label-row">
+        <label>Tom de Identificação Visual</label>
+        <span class="color-tag" [style.color]="formData.color">● {{ selectedColorName }}</span>
+      </div>
+      <div class="color-row">
+        @for (c of colors; track c.hex) {
+          <button
+            type="button"
+            class="color-circle"
+            [class.selected]="formData.color === c.hex"
+            [style.background-color]="c.hex"
+            (click)="formData.color = c.hex">
+            @if (formData.color === c.hex) { ✓ }
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="box-section reminder-row">
+      <div class="reminder-info">
+        <span class="bell-icon">🔔</span>
+        <div>
+          <strong>Lembrete Notificação</strong>
+          <p>Alerta silencioso de consistência</p>
+        </div>
+      </div>
+      <div class="reminder-controls">
+        <input type="time" [(ngModel)]="formData.reminderTime" class="time-input" />
+        <input type="checkbox" [(ngModel)]="formData.reminderActive" class="toggle-check" />
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" (click)="closeModal.emit()">Cancelar</button>
+      <button type="button" class="btn-save" (click)="save()" [disabled]="!formData.habitName.trim()">
+        ✓ Salvar Hábito
+      </button>
+    </div>
+  </div>
+</div>

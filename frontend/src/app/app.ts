@@ -1,42 +1,19 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { HabitService } from './services/habit.service';
-import { HabitModel } from './models/habit.model';
-import { FormsModule } from '@angular/forms';
+import { Component, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { HabitCrudModal } from './components/habit-crud-modal/habit-crud-modal';
 
 @Component({
-  imports: [FormsModule],
   selector: 'app-root',
-  styleUrl: './app.css',
+  standalone: true,
+  imports: [RouterOutlet, RouterLink, RouterLinkActive ,HabitCrudModal],
   templateUrl: './app.html',
+  styleUrl: './app.css'
 })
-export class App implements OnInit {
-  private habitService = inject(HabitService);
-  habits: Array<HabitModel> = [];
-  habit: HabitModel = {
-    id: 0,
-    habitName: '',
-    habitDescription: ''
-  };
+export class App {
+  // Controla se o modal de criar/editar hábito está aberto
+  isModalOpen = signal(false);
 
-  ngOnInit(): void {
-    this.loadHabits();
-  }
-
-  loadHabits() {
-    this.habitService.getHabits().subscribe((response) => {
-      this.habits = response;
-    });
-  }
-
-  addHabit(newHabit: HabitModel) {
-    this.habitService.createHabit(newHabit).subscribe(() => {
-      this.loadHabits();
-    });
-  }
-
-  deleteHabit(habit: HabitModel) {
-    this.habitService.deleteHabit(habit).subscribe(() => {
-      this.loadHabits();
-    })
+  openCreateModal() {
+    this.isModalOpen.set(true);
   }
 }

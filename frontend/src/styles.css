@@ -1,1 +1,33 @@
 /* You can add global styles to this file, and also import other style files */
+:root {
+  --bg-main: #0f1015;
+  --bg-card: #181920;
+  --bg-card-hover: #20222b;
+  --border-subtle: #272935;
+  --text-primary: #f4f4f6;
+  --text-secondary: #8e92a4;
+  --accent-primary: #818cf8;
+  --accent-primary-hover: #6366f1;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button {
+  cursor: pointer;
+  font-family: inherit;
+  border: none;
+  background: none;
+  color: inherit;
+}

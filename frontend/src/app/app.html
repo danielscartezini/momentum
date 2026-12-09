@@ -1,23 +1,36 @@
-<main style="max-width: 600px; margin: 2rem auto; font-family: sans-serif;">
-  <h1>Meu Trackeador de Hábitos</h1>
-
-  <!-- Formulário conectado ao seu objeto 'habit' -->
-  <div style="display: flex; gap: 8px; margin-bottom: 1.5rem;">
-    <input [(ngModel)]="habit.habitName" placeholder="Nome do hábito" />
-    <input [(ngModel)]="habit.habitDescription" placeholder="Descrição" />
-    <button (click)="addHabit(habit)">Adicionar</button>
-  </div>
-
-  <!-- Lista conectada ao seu array 'habits' -->
-  @for (item of habits; track item.id) {
-    <div style="border: 1px solid #ccc; padding: 12px; margin-bottom: 8px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center;">
-      <div>
-        <strong>{{ item.habitName }}</strong>
-        <p style="margin: 4px 0;">{{ item.habitDescription }}</p>
-      </div>
-      <button (click)="deleteHabit(item)">Excluir</button>
-    </div>
-  } @empty {
-    <p>Nenhum hábito cadastrado ainda.</p>
+<div class="app-shell">
+  @if (isModalOpen()) {
+  <app-habit-crud-modal (closeModal)="isModalOpen.set(false)"></app-habit-crud-modal>
   }
-</main>
+  <header class="navbar">
+    <div class="nav-left">
+      <a routerLink="/" class="brand">
+        <span class="brand-icon">❖</span>
+        <span class="brand-name">Momentum</span>
+      </a>
+      <nav class="nav-links">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Dashboard</a>
+        <a routerLink="/habitos/1" routerLinkActive="active">Detalhes (Demo)</a>
+      </nav>
+    </div>
+
+    <div class="nav-right">
+      <button class="btn-primary" (click)="openCreateModal()">+ Novo Hábito</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+
+  <footer class="footer">
+    <span>© 2026 Momentum. Disciplina consciente e consistência diária.</span>
+    <div class="footer-links">
+      <span>Privacidade</span>
+      <span>Termos</span>
+      <span>Ajuda</span>
+    </div>
+  </footer>
+</div>
+
+<!-- O modal ficará aqui logo em seguida -->

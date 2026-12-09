@@ -1,0 +1,281 @@
+.top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  font-size: 0.85rem;
+}
+
+.back-link {
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.breadcrumb {
+  color: var(--text-secondary);
+}
+
+.hero-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.hero-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.hero-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+}
+
+.hero-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.hero-title h1 {
+  font-size: 1.5rem;
+}
+
+.status-pill {
+  font-size: 0.72rem;
+  background: #34d39922;
+  color: #34d399;
+  padding: 0.2rem 0.6rem;
+  border-radius: 99px;
+}
+
+.hero-desc {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+}
+
+.hero-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 1.2rem;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.stat-val {
+  margin: 0.6rem 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.stat-val strong {
+  font-size: 1.75rem;
+  color: var(--text-primary);
+}
+
+.stat-val.green strong {
+  color: #34d399;
+}
+
+.stat-foot {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.stat-foot.green { color: #34d399; }
+
+.mini-bar {
+  height: 5px;
+  background: #232530;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.mini-fill {
+  height: 100%;
+  background: #34d399;
+}
+
+/* Heatmap */
+.heatmap-card, .panel-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+}
+
+.card-header p, .panel-sub {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.legend-scale {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.legend-scale .cell {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+  background: #232530;
+}
+
+.heatmap-grid {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+}
+
+.heat-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.heat-cell {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+}
+
+/* Bottom Grid */
+.bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.bars-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  height: 170px;
+  margin-top: 1.5rem;
+  padding: 0 0.5rem;
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1;
+}
+
+.bar-pct, .bar-day {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.bar-track {
+  width: 28px;
+  height: 115px;
+  background: #232530;
+  border-radius: 8px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.bar-fill {
+  width: 100%;
+  border-radius: 8px;
+  transition: height 0.3s ease;
+}
+
+.note-input-box {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.note-input-box input {
+  flex: 1;
+  background: #232530;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 0.55rem 0.8rem;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.note-input-box button {
+  background: var(--accent-primary);
+  color: #0f1015;
+  font-weight: 600;
+  padding: 0.55rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.note-item {
+  background: #14151b;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.85rem;
+  font-size: 0.84rem;
+}
+
+.note-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.35rem;
+}
+
+.note-tag {
+  color: #34d399;
+}
+
+.empty-notes {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
