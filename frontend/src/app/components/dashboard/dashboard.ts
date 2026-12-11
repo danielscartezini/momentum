@@ -1,5 +1,4 @@
-import { isPlatformBrowser } from '@angular/common';
-import { Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HabitService } from '../../services/habit.service';
 import { HabitModel } from '../../models/habit.model';
@@ -9,10 +8,7 @@ interface WeekDay {
   dayNum: string;  // '16', '17'...
   isoDate: string; // '2026-11-16'
   isFuture: boolean;
-  date: Date;
 }
-
-type DashboardPeriod = 'week' | 'month';
 
 @Component({
   selector: 'app-dashboard',
@@ -21,163 +17,72 @@ type DashboardPeriod = 'week' | 'month';
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })
-export class Dashboard implements OnInit {
+export class Dashboard {
   habitService = inject(HabitService);
-  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-  private readonly today = this.startOfDay(new Date());
   habits = this.habitService.habits;
-  selectedPeriod = signal<DashboardPeriod>('week');
-  weekdayLabels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
-  weekDays = this.generateCurrentWeek();
+  // Gera os 7 dias da semana atual (Segunda a Domingo)
+  weekDays: WeekDay[] = this.generateCurrentWeek();
 
-  calendarDays = computed<Array<WeekDay | null>>(() => {
-    if (this.selectedPeriod() === 'week') return this.weekDays;
-
-    const monthDays = this.generateCurrentMonth();
-    const firstDayOffset = (monthDays[0].date.getDay() + 6) % 7;
-    return [...Array.from({ length: firstDayOffset }, () => null), ...monthDays];
-  });
-
-  periodTitle = computed(() => {
-    if (this.selectedPeriod() === 'month') {
-      const month = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' }).format(this.today);
-      return month.charAt(0).toLocaleUpperCase('pt-BR') + month.slice(1);
-    }
-
-    const firstDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' }).format(this.weekDays[0].date);
-    const lastDay = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' }).format(this.weekDays[6].date);
-    return `${firstDay} – ${lastDay} ${this.today.getFullYear()}`;
-  });
-
+  // Métricas calculadas automaticamente a partir da lista de hábitos
   activeCount = computed(() => this.habits().length);
 
   completedTodayCount = computed(() => {
-    const todayIso = this.toIsoDate(this.today);
+    const todayIso = new Date().toISOString().split('T')[0];
     return this.habits().filter(h => h.completedDates.includes(todayIso)).length;
   });
 
-  periodStats = computed(() => {
-    const habits = this.habits();
-    const days = this.selectedPeriod() === 'week' ? this.weekDays : this.generateCurrentMonth();
-    const elapsedDays = days.filter(day => !day.isFuture);
-    let completed = 0;
-    let planned = 0;
+  weeklyConsistency = computed(() => {
+    const list = this.habits();
+    if (list.length === 0) return 0;
+    const pastOrTodayDays = this.weekDays.filter(d => !d.isFuture);
+    const totalPossible = list.length * pastOrTodayDays.length;
+    if (totalPossible === 0) return 0;
 
-    for (const habit of habits) {
-      for (const day of elapsedDays) {
-        if (!this.isScheduledDay(habit, day.date)) continue;
-        planned++;
+    let completed = 0;
+    for (const habit of list) {
+      for (const day of pastOrTodayDays) {
         if (habit.completedDates.includes(day.isoDate)) completed++;
       }
     }
-
-    return {
-      completed,
-      planned,
-      percentage: planned === 0 ? 0 : Math.round((completed / planned) * 100)
-    };
+    return Math.round((completed / totalPossible) * 100);
   });
-
-  bestStreak = computed(() => {
-    let best = { days: 0, habitName: '' };
-
-    for (const habit of this.habits()) {
-      const dates = [...new Set(habit.completedDates)]
-        .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date))
-        .sort();
-      let streak = 0;
-      let previousDate: number | undefined;
-
-      for (const date of dates) {
-        const currentDate = Date.parse(`${date}T00:00:00Z`);
-        streak = previousDate !== undefined && currentDate - previousDate === 86_400_000
-          ? streak + 1
-          : 1;
-        previousDate = currentDate;
-
-        if (streak > best.days) {
-          best = { days: streak, habitName: habit.habitName };
-        }
-      }
-    }
-
-    return best;
-  });
-
-  ngOnInit(): void {
-    if (this.isBrowser) {
-      this.habitService.loadHabits();
-    }
-  }
-
-  selectPeriod(period: DashboardPeriod): void {
-    this.selectedPeriod.set(period);
-  }
 
   isCompleted(habit: HabitModel, isoDate: string): boolean {
     return habit.completedDates.includes(isoDate);
   }
 
-  private generateCurrentMonth(): WeekDay[] {
-    const year = this.today.getFullYear();
-    const month = this.today.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-    return Array.from({ length: daysInMonth }, (_, index) => {
-      const date = new Date(year, month, index + 1);
-      return this.toWeekDay(date);
-    });
-  }
-
   toggleDay(habitId: number | undefined, isoDate: string, isFuture: boolean) {
     if (!habitId || isFuture) return;
-    this.habitService.toggleDay(habitId, isoDate).subscribe({ error: () => undefined });
+    this.habitService.toggleDay(habitId, isoDate);
   }
 
   deleteHabit(habitId: number | undefined) {
     if (!habitId) return;
-    this.habitService.deleteHabit(habitId).subscribe({ error: () => undefined });
+    this.habitService.habits.update(list => list.filter(h => h.id !== habitId));
   }
 
   private generateCurrentWeek(): WeekDay[] {
-    const dayOfWeek = this.today.getDay();
+    const labels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Ajusta para segunda-feira da semana atual
+    const dayOfWeek = today.getDay(); // 0 (Dom) a 6 (Sáb)
     const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-    const monday = new Date(this.today);
-    monday.setDate(this.today.getDate() + diffToMonday);
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + diffToMonday);
 
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date(monday);
-      date.setDate(monday.getDate() + index);
-      return this.toWeekDay(date);
+    return labels.map((label, index) => {
+      const current = new Date(monday);
+      current.setDate(monday.getDate() + index);
+      const isoDate = current.toISOString().split('T')[0];
+      return {
+        label,
+        dayNum: String(current.getDate()).padStart(2, '0'),
+        isoDate,
+        isFuture: current > today
+      };
     });
-  }
-
-  private toWeekDay(date: Date): WeekDay {
-    const labels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-    return {
-      label: labels[date.getDay()],
-      dayNum: String(date.getDate()).padStart(2, '0'),
-      isoDate: this.toIsoDate(date),
-      isFuture: date > this.today,
-      date
-    };
-  }
-
-  private isScheduledDay(habit: HabitModel, date: Date): boolean {
-    if (habit.frequency === 'Dias úteis') return date.getDay() >= 1 && date.getDay() <= 5;
-    if (habit.frequency === 'Finais de semana') return date.getDay() === 0 || date.getDay() === 6;
-    return true;
-  }
-
-  private startOfDay(date: Date): Date {
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  }
-
-  private toIsoDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 }

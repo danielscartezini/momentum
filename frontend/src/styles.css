@@ -31,33 +31,3 @@ button {
   background: none;
   color: inherit;
 }
-
-.error-message {
-  color: #f87171;
-  background: #f871711a;
-  border: 1px solid #f8717140;
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-}
-
-.days-grid.month-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 34px);
-  gap: 0.45rem;
-}
-
-.month-placeholder {
-  width: 34px;
-  height: 34px;
-}
-
-.month-weekday {
-  color: var(--text-secondary);
-  font-size: 0.65rem;
-  text-align: center;
-}
-
-.month-grid .day-box {
-  font-size: 0.72rem;
-}

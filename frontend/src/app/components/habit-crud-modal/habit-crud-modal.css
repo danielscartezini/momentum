@@ -203,8 +203,3 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
-
-.error-message {
-  font-size: 0.8rem;
-  flex-basis: 100%;
-}
