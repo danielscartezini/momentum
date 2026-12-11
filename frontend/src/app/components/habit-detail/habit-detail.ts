@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HabitService } from '../../services/habit.service';
@@ -10,9 +11,10 @@ import { HabitService } from '../../services/habit.service';
   templateUrl: './habit-detail.html',
   styleUrl: './habit-detail.css'
 })
-export class HabitDetail {
+export class HabitDetail implements OnInit {
   private route = inject(ActivatedRoute);
   private habitService = inject(HabitService);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   habitId = Number(this.route.snapshot.paramMap.get('id')) || 1;
   habit = computed(() => this.habitService.habits().find(h => h.id === this.habitId));
@@ -37,20 +39,25 @@ export class HabitDetail {
 
   newNoteText = signal('');
 
+  ngOnInit(): void {
+    if (this.isBrowser && this.habitService.habits().length === 0) {
+      this.habitService.loadHabits();
+    }
+  }
+
   addNote() {
     const text = this.newNoteText().trim();
     if (!text || !this.habit()) return;
 
-    this.habitService.habits.update(list =>
-      list.map(h => {
-        if (h.id !== this.habitId) return h;
-        const notes = h.notes || [];
-        return {
-          ...h,
-          notes: [{ date: 'Hoje', tag: 'Foco Alto', content: text }, ...notes]
-        };
-      })
-    );
-    this.newNoteText.set('');
+    const currentHabit = this.habit();
+    if (!currentHabit) return;
+
+    this.habitService.updateHabit({
+      ...currentHabit,
+      notes: [{ date: new Date().toISOString().slice(0, 10), tag: 'Foco Alto', content: text }, ...(currentHabit.notes ?? [])]
+    }).subscribe({
+      next: () => this.newNoteText.set(''),
+      error: () => undefined
+    });
   }
 }

@@ -12,6 +12,7 @@ import { HabitService } from '../../services/habit.service';
 })
 export class HabitCrudModal implements OnInit {
   private habitService = inject(HabitService);
+  errorMessage = this.habitService.errorMessage;
 
   @Input() habitToEdit: HabitModel | null = null;
   @Output() closeModal = new EventEmitter<void>();
@@ -55,15 +56,14 @@ export class HabitCrudModal implements OnInit {
 
   save() {
     if (!this.formData.habitName.trim()) return;
+    this.habitService.clearError();
 
     if (this.habitToEdit && this.habitToEdit.id) {
-      this.habitService.habits.update(list =>
-        list.map(h => (h.id === this.habitToEdit!.id ? { ...this.formData } : h))
-      );
+      this.habitService.updateHabit({ ...this.formData, id: this.habitToEdit.id })
+        .subscribe({ next: () => this.closeModal.emit(), error: () => undefined });
     } else {
-      this.habitService.addHabit(this.formData);
+      this.habitService.createHabit(this.formData)
+        .subscribe({ next: () => this.closeModal.emit(), error: () => undefined });
     }
-
-    this.closeModal.emit();
   }
 }
