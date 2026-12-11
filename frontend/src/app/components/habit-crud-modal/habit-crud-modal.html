@@ -80,6 +80,9 @@
     </div>
 
     <div class="modal-footer">
+      @if (errorMessage(); as error) {
+        <p class="error-message" role="alert">{{ error }}</p>
+      }
       <button type="button" class="btn-cancel" (click)="closeModal.emit()">Cancelar</button>
       <button type="button" class="btn-save" (click)="save()" [disabled]="!formData.habitName.trim()">
         ✓ Salvar Hábito

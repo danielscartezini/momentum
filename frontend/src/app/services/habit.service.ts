@@ -1,79 +1,97 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
+import { catchError, Observable, tap, throwError } from 'rxjs';
 import { HabitModel } from '../models/habit.model';
 
-// A Service manda as requisições e recebe as respostas do backend, utilizando o HttpClient do Angular (configurado no 'app.config.ts').
-@Injectable({ providedIn: 'root' }) // nao entendi o que faz mas deixa ai
-export class HabitService  {
-    private client = inject(HttpClient);    // HttpClient faz as requisições nativas do Angular (GET, POST, DELETE) para o backend.
-    private apiUrl = 'http://localhost:8080/api/habits';
+@Injectable({ providedIn: 'root' })
+export class HabitService {
+  private client = inject(HttpClient);
+  private apiUrl = '/api/habits';
 
-    // simulacao de dados
-    habits = signal<HabitModel[]>([
-    {
-      id: 1,
-      habitName: 'Leitura Diária',
-      habitDescription: 'Ler 20 páginas de um livro de não-ficção',
-      color: '#818cf8',
-      frequency: 'Todos os dias',
-      completedDates: ['2026-11-16', '2026-11-17', '2026-11-19', '2026-11-20']
-    },
-    {
-      id: 2,
-      habitName: 'Beber 2L de Água',
-      habitDescription: '8 copos ao longo do dia para hidratação plena',
-      color: '#34d399',
-      frequency: 'Todos os dias',
-      completedDates: ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']
-    },
-    {
-      id: 3,
-      habitName: 'Meditação Matinal',
-      habitDescription: '15 minutos de respiração e mindfulness ao acordar',
-      color: '#fbbf24',
-      frequency: 'Todos os dias',
-      completedDates: ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20']
+  habits = signal<HabitModel[]>([]);
+  errorMessage = signal<string | null>(null);
+
+  getHabits(): Observable<HabitModel[]> {
+    return this.request(this.client.get<HabitModel[]>(this.apiUrl));
+  }
+
+  loadHabits(): void {
+    this.getHabits().subscribe({
+      next: habits => this.habits.set(habits.map(habit => this.withDefaults(habit))),
+      error: () => undefined
+    });
+  }
+
+  createHabit(habit: HabitModel): Observable<HabitModel> {
+    return this.request(this.client.post<HabitModel>(this.apiUrl, habit)).pipe(
+      tap(created => this.habits.update(habits => [...habits, this.withDefaults(created)]))
+    );
+  }
+
+  updateHabit(habit: HabitModel): Observable<HabitModel> {
+    if (habit.id === undefined) {
+      return throwError(() => new Error('Não é possível atualizar um hábito sem ID.'));
     }
-  ]);
 
-  // Marca ou desmarca um dia concluído no hábito
-  toggleDay(habitId: number, dateIso: string) {
-    this.habits.update(list =>
-      list.map(habit => {
-        if (habit.id !== habitId) return habit;
+    return this.request(this.client.put<HabitModel>(`${this.apiUrl}/${habit.id}`, habit)).pipe(
+      tap(updated => this.habits.update(habits =>
+        habits.map(current => current.id === updated.id ? this.withDefaults(updated) : current)
+      ))
+    );
+  }
 
-        const alreadyCompleted = habit.completedDates.includes(dateIso);
-        const updatedDates = alreadyCompleted
-          ? habit.completedDates.filter(d => d !== dateIso)
-          : [...habit.completedDates, dateIso];
+  deleteHabit(habitId: number): Observable<void> {
+    return this.request(this.client.delete<void>(`${this.apiUrl}/${habitId}`)).pipe(
+      tap(() => this.habits.update(habits => habits.filter(habit => habit.id !== habitId)))
+    );
+  }
 
-        return { ...habit, completedDates: updatedDates };
+  toggleDay(habitId: number, dateIso: string): Observable<HabitModel> {
+    const habit = this.habits().find(current => current.id === habitId);
+    if (!habit) {
+      return throwError(() => new Error(`Hábito ${habitId} não encontrado.`));
+    }
+
+    const completedDates = habit.completedDates.includes(dateIso)
+      ? habit.completedDates.filter(date => date !== dateIso)
+      : [...habit.completedDates, dateIso];
+
+    return this.updateHabit({ ...habit, completedDates });
+  }
+
+  clearError(): void {
+    this.errorMessage.set(null);
+  }
+
+  private request<T>(request: Observable<T>): Observable<T> {
+    this.clearError();
+    return request.pipe(
+      catchError((error: unknown) => {
+        this.errorMessage.set(this.describeError(error));
+        return throwError(() => error);
       })
     );
   }
 
-  // Adiciona um novo hábito na lista em memória (usaremos no Modal)
-  addHabit(newHabit: HabitModel) {
-    const habitWithId: HabitModel = {
-      ...newHabit,
-      id: Date.now(),
-      completedDates: newHabit.completedDates || []
-    };
-    this.habits.update(list => [...list, habitWithId]);
+  private describeError(error: unknown): string {
+    if (error instanceof HttpErrorResponse && error.status === 0) {
+      return 'Não foi possível conectar ao backend. Verifique se a API está em execução.';
+    }
+
+    if (error instanceof HttpErrorResponse) {
+      return `A API de hábitos retornou um erro (HTTP ${error.status}).`;
+    }
+
+    return 'Não foi possível concluir a operação com hábitos.';
   }
 
-/*
-    getHabits() {         // retorna uma lista de habitos
-        return this.client.get<HabitModel[]>(this.apiUrl); // == curl GET http://localhost:8080/api/habits
-    }
-
-    createHabit(habit: HabitModel) {
-        return this.client.post(this.apiUrl, habit); // == curl POST http://localhost:8080/api/habits -Body '{id: x, habitName: y, habitDescription: z}'
-    }
-
-    deleteHabit(habit: HabitModel) {
-		    return this.client.delete(`${this.apiUrl}/${habit.id}`); // == curl DELETE http://localhost:8080/api/habits/{id}
-    }
-}
-*/
+  private withDefaults(habit: HabitModel): HabitModel {
+    return {
+      ...habit,
+      color: habit.color ?? '#818cf8',
+      frequency: habit.frequency ?? 'Todos os dias',
+      completedDates: habit.completedDates ?? [],
+      notes: habit.notes ?? []
+    };
+  }
 }
