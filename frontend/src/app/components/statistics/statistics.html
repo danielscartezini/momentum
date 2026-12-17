@@ -1,0 +1,123 @@
+<section class="page statistics-page" aria-labelledby="statistics-title">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow"><span class="eyebrow-dot"></span> VISÃO ANALÍTICA</p>
+      <h1 id="statistics-title">Estatísticas gerais</h1>
+      <p class="subtitle">Acompanhe sua consistência e evolução ao longo do tempo.</p>
+    </div>
+    <span class="period">Esta semana</span>
+  </header>
+
+  @if (habitService.errorMessage(); as error) {
+    <p class="error-message" role="alert">{{ error }}</p>
+  }
+
+  <section class="metrics" aria-label="Resumo das estatísticas">
+    <article class="metric-card metric-primary">
+      <span>CONSISTÊNCIA SEMANAL</span>
+      <strong>{{ weeklyConsistency() }}%</strong>
+      <p>{{ completedThisWeek() }} conclusões nesta semana</p>
+    </article>
+    <article class="metric-card metric-secondary">
+      <span>HÁBITOS ACOMPANHADOS</span>
+      <strong>{{ habits().length }}</strong>
+      <p>Hábitos na sua rotina</p>
+    </article>
+    <article class="metric-card metric-amber">
+      <span>CONCLUSÕES REGISTRADAS</span>
+      <strong>{{ totalCompletions() }}</strong>
+      <p>Em todos os hábitos</p>
+    </article>
+  </section>
+
+  <section class="panel heatmap-panel" aria-labelledby="annual-heatmap-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="annual-heatmap-title">Mapa de calor de todos os hábitos · {{ year }}</h2>
+        <p>Atividade diária combinada. A intensidade representa a proporção dos hábitos concluídos naquele dia.</p>
+      </div>
+    </div>
+
+    <div class="heatmap-legend" aria-label="Legenda de intensidade">
+      <span>Menos</span>
+      @for (level of [0, 1, 2, 3, 4]; track level) {
+        <span class="heat-cell" [class]="'heat-cell level-' + level" aria-hidden="true"></span>
+      }
+      <span>Mais</span>
+    </div>
+
+    <div class="heatmap-scroll">
+      <div class="heatmap-layout">
+        <div class="weekday-labels" aria-hidden="true">
+          <span></span><span>Seg</span><span></span><span>Qua</span><span></span><span>Sex</span><span></span>
+        </div>
+        <div class="heatmap-calendar">
+          <div class="heatmap-months" aria-hidden="true">
+            @for (week of heatmapWeeks(); track $index) {
+              <span class="month-label">{{ week.monthLabel }}</span>
+            }
+          </div>
+          <div class="heatmap-weeks">
+            @for (week of heatmapWeeks(); track $index) {
+              <div class="heatmap-week">
+                @for (day of week.days; track $index) {
+                  @if (day) {
+                    <span
+                      class="heat-cell"
+                      [class]="'heat-cell level-' + day.level"
+                      [attr.title]="day.label"
+                      [attr.aria-label]="day.label"
+                      role="img"
+                      tabindex="0">
+                    </span>
+                  } @else {
+                    <span class="heat-cell heat-cell-empty" aria-hidden="true"></span>
+                  }
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="section-heading">
+      <div>
+        <h2>Desempenho por hábito</h2>
+        <p>Registros totais e conclusões nos últimos dias desta semana.</p>
+      </div>
+    </div>
+
+    @for (stat of habitStats(); track stat.habit.id) {
+      <article class="habit-stat">
+        <span class="color-mark" [style.background-color]="stat.habit.color" aria-hidden="true"></span>
+        <div class="habit-name">
+          <strong>{{ stat.habit.habitName }}</strong>
+          <span>{{ stat.habit.frequency }}</span>
+        </div>
+        <div class="bar-wrap" role="img" [attr.aria-label]="stat.thisWeek + ' conclusões nesta semana'">
+          <span class="bar" [style.width.%]="stat.thisWeek ? (stat.thisWeek / 7) * 100 : 0"
+            [style.background-color]="stat.habit.color"></span>
+        </div>
+        <div class="habit-count">
+          <strong>{{ stat.completions }}</strong>
+          <span>{{ stat.thisWeek }} na semana</span>
+        </div>
+      </article>
+    } @empty {
+      <div class="empty-state">
+        <h3>Ainda não há dados para exibir</h3>
+        <p>Adicione hábitos e suas estatísticas aparecerão aqui.</p>
+      </div>
+    }
+  </section>
+
+  @if (bestHabit(); as best) {
+    <aside class="highlight">
+      <span aria-hidden="true">✦</span>
+      <p><strong>{{ best.habitName }}</strong> é seu hábito com mais conclusões registradas ({{ best.completedDates.length }}).</p>
+    </aside>
+  }
+</section>

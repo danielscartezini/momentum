@@ -1,0 +1,180 @@
+@if (habitService.errorMessage(); as error) {
+  <p class="error-message" role="alert">{{ error }}</p>
+}
+
+@if (habit(); as current) {
+  <section class="detail-container" aria-labelledby="habit-detail-title">
+    <div class="top-nav">
+      <a routerLink="/" class="back-link">← Voltar ao Dashboard</a>
+      <nav class="breadcrumb" aria-label="Navegação estrutural">Hábitos <span aria-hidden="true">/</span> <strong>{{ current.habitName }}</strong></nav>
+    </div>
+
+    <div class="hero-card" [style.--habit-color]="current.color">
+      <div class="hero-left">
+        <span class="hero-icon" [style.background-color]="current.color + '25'" [style.color]="current.color" aria-hidden="true">✦</span>
+        <div>
+          <div class="hero-title">
+            <h1 id="habit-detail-title">{{ current.habitName }}</h1>
+            <span class="status-pill"><span aria-hidden="true">●</span> Ativo</span>
+          </div>
+          <p class="hero-desc">{{ current.habitDescription }}</p>
+          <span class="hero-meta">Frequência: {{ current.frequency }} • Lembrete: {{ current.reminderTime || '07:30' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-label">SEQUÊNCIA ATUAL</span>
+        <div class="stat-val">
+          <strong>{{ currentStreak() === null ? '—' : currentStreak() }}</strong>
+          {{ currentStreak() === 1 ? 'dia consecutivo' : 'dias consecutivos' }}
+        </div>
+        <span class="stat-foot">
+          @if (bestStreak() !== null) {
+            🏆 Recorde histórico: {{ bestStreak() }} {{ bestStreak() === 1 ? 'dia' : 'dias' }}
+          } @else {
+            Defina dias para a frequência personalizada para calcular sequências.
+          }
+        </span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">CONCLUÍDOS EM {{ year }}</span>
+        <div class="stat-val"><strong>{{ completedThisYear() }}</strong> {{ completedThisYear() === 1 ? 'dia' : 'dias' }}</div>
+        <span class="stat-foot">Total de registros neste ano</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">TAXA DE SUCESSO NO PERÍODO REGISTRADO</span>
+        <div class="stat-val green">
+          <strong>{{ successRate() === null ? '—' : successRate() + '%' }}</strong>
+        </div>
+        @if (successRate() !== null) {
+          <div class="mini-bar"><div class="mini-fill" [style.width.%]="successRate()"></div></div>
+          <span class="stat-foot">Desde {{ observationStartLabel() }}</span>
+        } @else {
+          <span class="stat-foot">Sem registros ou frequência personalizada sem dias definidos.</span>
+        }
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">MELHOR MÊS</span>
+        @if (bestMonth(); as month) {
+          <div class="stat-val"><strong>{{ month.label }}</strong></div>
+          <span class="stat-foot green">● {{ month.percentage }}% de adesão ({{ month.completed }}/{{ month.planned }} dias previstos)</span>
+        } @else {
+          <div class="stat-val"><strong>—</strong></div>
+          <span class="stat-foot">Não há dados suficientes para calcular.</span>
+        }
+      </div>
+    </div>
+
+    <div class="heatmap-card" [style.--heatmap-color]="current.color">
+      <div class="card-header">
+        <div>
+          <h3>Mapa de Calor Anual ({{ year }})</h3>
+          <p>Inclusões diárias deste hábito. Passe o cursor sobre um dia para ver os detalhes.</p>
+        </div>
+        <div class="legend-scale">
+          <span>Menos</span>
+          <i class="cell heat-cell level-0"></i>
+          <i class="cell heat-cell level-1"></i>
+          <i class="cell heat-cell level-2"></i>
+          <i class="cell heat-cell level-3"></i>
+          <i class="cell heat-cell level-4"></i>
+          <span>Mais</span>
+        </div>
+      </div>
+
+      <div class="heatmap-grid">
+        <div class="heatmap-layout">
+          <div class="heatmap-weekdays" aria-hidden="true">
+            <span></span><span>Seg</span><span></span><span>Qua</span><span></span><span>Sex</span><span></span>
+          </div>
+          <div class="heatmap-calendar">
+            <div class="heatmap-months" aria-hidden="true">
+              @for (week of heatmapWeeks(); track $index) {
+                <span class="month-label">{{ week.monthLabel }}</span>
+              }
+            </div>
+            <div class="heatmap-weeks">
+              @for (week of heatmapWeeks(); track $index) {
+                <div class="heat-col">
+                  @for (day of week.days; track $index) {
+                    @if (day) {
+                      <span
+                        class="heat-cell"
+                        [class]="'heat-cell level-' + day.level"
+                        [attr.title]="day.label"
+                        [attr.aria-label]="day.label"
+                        role="img"
+                        tabindex="0">
+                      </span>
+                    } @else {
+                      <span class="heat-cell heat-cell-empty" aria-hidden="true"></span>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="panel-card">
+        <h3>Consistência por Dia da Semana</h3>
+        <p class="panel-sub">
+          @if (observationStart()) {
+            Conclusões sobre dias previstos desde {{ observationStartLabel() }}.
+          } @else {
+            Adicione conclusões para começar a acompanhar sua consistência.
+          }
+        </p>
+
+        <div class="bars-container">
+          @for (item of weekdayStats(); track item.day) {
+            <div class="bar-col">
+              <span class="bar-pct">{{ item.pct === null ? '—' : item.pct + '%' }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" [style.height.%]="item.pct ?? 0" [style.background-color]="current.color"></div>
+              </div>
+              <span class="bar-day">{{ item.day }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Notas & Reflexões Recentes</h3>
+        <p class="panel-sub">Registre aprendizados e observações após sua prática.</p>
+
+        <div class="note-input-box">
+          <input
+            type="text"
+            [ngModel]="newNoteText()"
+            (ngModelChange)="newNoteText.set($event)"
+            placeholder="Registrar uma reflexão sobre hoje..."
+            (keyup.enter)="addNote()"
+          />
+          <button type="button" (click)="addNote()">+ Nota</button>
+        </div>
+
+        <div class="notes-list">
+          @for (note of current.notes || []; track $index) {
+            <div class="note-item">
+              <div class="note-top">
+                <span>{{ note.date }}</span>
+                <span class="note-tag">{{ note.tag }}</span>
+              </div>
+              <p>"{{ note.content }}"</p>
+            </div>
+          } @empty {
+            <p class="empty-notes">Nenhuma nota registrada ainda. Escreva acima como foi sua prática!</p>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+} @else {
+  <p>Hábito não encontrado. <a routerLink="/">Voltar ao Dashboard</a></p>
+}
