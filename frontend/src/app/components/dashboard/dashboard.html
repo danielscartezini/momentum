@@ -1,0 +1,152 @@
+<section class="dashboard-container" aria-labelledby="dashboard-title">
+  @if (habitService.errorMessage(); as error) {
+    <p class="error-message" role="alert">{{ error }}</p>
+  }
+
+  <div class="welcome-header">
+    <div>
+      <span class="eyebrow"><span class="eyebrow-dot"></span> FOCO DO DIA</span>
+      <h1 id="dashboard-title">Bom dia, Daniel <span aria-hidden="true">✦</span></h1>
+      <p class="subtitle">Acompanhe sua constância e mantenha o ritmo.</p>
+    </div>
+    <div class="period-tabs" role="group" aria-label="Período do calendário">
+      <button
+        class="tab"
+        [class.active]="selectedPeriod() === 'week'"
+        [attr.aria-pressed]="selectedPeriod() === 'week'"
+        (click)="selectPeriod('week')">
+        Esta Semana
+      </button>
+      <button
+        class="tab"
+        [class.active]="selectedPeriod() === 'month'"
+        [attr.aria-pressed]="selectedPeriod() === 'month'"
+        (click)="selectPeriod('month')">
+        Este Mês
+      </button>
+    </div>
+  </div>
+
+  <section class="kpi-grid" aria-label="Resumo da sua rotina">
+    <article class="kpi-card kpi-card-primary">
+      <div class="kpi-top">
+        <span class="kpi-title">HÁBITOS ATIVOS</span>
+        <span class="kpi-icon primary" aria-hidden="true">✓</span>
+      </div>
+      <div class="kpi-value">
+        <strong>{{ activeCount() }}</strong> <span> em andamento</span>
+      </div>
+      <p class="kpi-sub">{{ completedTodayCount() }} de {{ activeCount() }} concluídos hoje</p>
+      <div class="progress-bar" role="progressbar" [attr.aria-valuenow]="activeCount() ? (completedTodayCount() / activeCount()) * 100 : 0" aria-valuemin="0" aria-valuemax="100" aria-label="Hábitos concluídos hoje">
+        <div class="progress-fill" [style.width.%]="activeCount() ? (completedTodayCount() / activeCount()) * 100 : 0"></div>
+      </div>
+    </article>
+
+    <article class="kpi-card kpi-card-amber">
+      <div class="kpi-top">
+        <span class="kpi-title">MELHOR SEQUÊNCIA</span>
+        <span class="kpi-icon amber" aria-hidden="true">↗</span>
+      </div>
+      <div class="kpi-value">
+        <strong>{{ bestStreak().days }}</strong>
+        <span>{{ bestStreak().days === 1 ? 'dia consecutivo' : 'dias consecutivos' }}</span>
+      </div>
+      <p class="kpi-sub">{{ bestStreak().habitName ? '• ' + bestStreak().habitName : ' Nenhuma conclusão registrada ainda' }}</p>
+      <span class="pill-tag">{{ bestStreak().days ? ' Melhor sequência registrada' : ' Sem sequência registrada' }}</span>
+    </article>
+
+    <article class="kpi-card kpi-card-green">
+      <div class="kpi-top">
+        <span class="kpi-title">CONSISTÊNCIA {{ selectedPeriod() === 'week' ? 'SEMANAL' : 'MENSAL' }}</span>
+        <span class="kpi-icon green" aria-hidden="true">◌</span>
+      </div>
+      <div class="kpi-value">
+        <strong>{{ periodStats().percentage }}%</strong>
+      </div>
+      <p class="kpi-sub">{{ periodStats().completed }} de {{ periodStats().planned }} conclusões planejadas</p>
+    </article>
+  </section>
+
+  <div class="week-toolbar">
+    <div class="week-nav">
+      <div>
+        <span class="section-kicker">SEU PROGRESSO</span>
+        <strong>{{ periodTitle() }}</strong>
+      </div>
+      <span class="current-week-badge">{{ selectedPeriod() === 'week' ? 'Esta semana' : 'Este mês' }}</span>
+    </div>
+    <div class="legend" aria-label="Legenda do calendário">
+      <span><i class="dot done"></i> Concluído</span>
+      <span><i class="dot pending"></i> Pendente</span>
+      <span><i class="dot future"></i> Futuro</span>
+    </div>
+  </div>
+
+  <div class="habits-list" aria-label="Hábitos e check-ins">
+    @for (habit of habits(); track habit.id) {
+      <article class="habit-row">
+        <div class="habit-info">
+          <span class="habit-avatar" [style.background-color]="habit.color + '22'" [style.color]="habit.color" aria-hidden="true">✦</span>
+          <div>
+            <div class="habit-title-line">
+              <h2><a [routerLink]="['/habitos', habit.id]">{{ habit.habitName }}</a></h2>
+              <span class="streak-badge">✓ {{ habit.completedDates.length }} conclusões</span>
+            </div>
+            <p class="habit-desc">{{ habit.habitDescription }}</p>
+          </div>
+        </div>
+
+        <div class="days-grid" [class.month-grid]="selectedPeriod() === 'month'" [attr.aria-label]="selectedPeriod() === 'week' ? 'Check-ins da semana' : 'Check-ins do mês'">
+          @if (selectedPeriod() === 'month') {
+            @for (label of weekdayLabels; track label) {
+              <span class="month-weekday">{{ label }}</span>
+            }
+          }
+          @for (day of calendarDays(); track $index) {
+            @if (day) {
+              <div class="day-column">
+                @if (selectedPeriod() === 'week') {
+                  <span class="day-label">{{ day.label }}</span>
+                }
+                <button
+                  class="day-box"
+                  [class.completed]="isCompleted(habit, day.isoDate)"
+                  [class.future]="day.isFuture"
+                  [style.background-color]="isCompleted(habit, day.isoDate) ? habit.color : ''"
+                  [attr.title]="day.label + ' ' + day.isoDate"
+                  [attr.aria-label]="habit.habitName + ', ' + day.label + ' ' + day.isoDate + (isCompleted(habit, day.isoDate) ? ', concluído' : day.isFuture ? ', futuro' : ', pendente')"
+                  [attr.aria-pressed]="isCompleted(habit, day.isoDate)"
+                  [disabled]="day.isFuture"
+                  (click)="toggleDay(habit.id, day.isoDate, day.isFuture); $event.stopPropagation()">
+                  @if (isCompleted(habit, day.isoDate)) {
+                    ✓
+                  } @else if (selectedPeriod() === 'month') {
+                    {{ day.dayNum }}
+                  } @else if (!day.isFuture) {
+                    •
+                  }
+                </button>
+                @if (selectedPeriod() === 'week') {
+                  <span class="day-num">{{ day.dayNum }}</span>
+                }
+              </div>
+            } @else {
+              <span class="month-placeholder" aria-hidden="true"></span>
+            }
+          }
+        </div>
+
+        <div class="habit-actions" aria-label="Ações do hábito">
+          <a [routerLink]="['/habitos', habit.id]" [attr.aria-label]="'Ver detalhes de ' + habit.habitName" title="Ver detalhes">↗</a>
+          <button type="button" (click)="deleteHabit(habit.id); $event.stopPropagation()" [attr.aria-label]="'Excluir ' + habit.habitName" title="Excluir">×</button>
+        </div>
+      </article>
+    } @empty {
+      <div class="empty-state">
+        <span class="empty-icon" aria-hidden="true">✦</span>
+        <h2>Sua rotina começa com um passo</h2>
+        <p>Nenhum hábito cadastrado no Momentum ainda. Clique em "+ Novo Hábito" para começar!</p>
+      </div>
+    }
+  </div>
+</section>
